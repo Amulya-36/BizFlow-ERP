@@ -1,7 +1,9 @@
-import {ArrowDownRight, ArrowRight, ArrowUpRight, CircleDollarSign, FileClock, PackageOpen, Receipt, Wallet} from 'lucide-react';
+import {useState} from 'react';
+import {ArrowDownRight, ArrowRight, ArrowUpRight, CircleDollarSign, FileClock, FilePlus2, PackageOpen, Receipt, Sparkles, Wallet} from 'lucide-react';
 import {Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts';
-import {Link} from 'react-router-dom';
-import {dateLabel, money, type Product, type Summary} from './api';
+import {Link, useOutletContext} from 'react-router-dom';
+import {dateLabel, money, type Invoice, type Product, type Profile, type Summary} from './api';
+import {InvoiceBuilder, ScanReceipt} from './billing';
 import {Heading, Notice, useRecords} from './ui';
 
 const metrics = [
@@ -13,6 +15,54 @@ const metrics = [
 const monthLabel = (date: string) => new Intl.DateTimeFormat('en-IN', {month:'short', timeZone:'UTC'}).format(new Date(date + '-01'));
 
 export function Dashboard() {
+  const {role} = useOutletContext<Profile>();
+  return role === 'ADMIN' ? <AdminDashboard/> : <StaffDashboard/>;
+}
+
+function StaffDashboard() {
+  const invoices = useRecords<Invoice[]>('/api/invoices');
+  const inventory = useRecords<Product[]>('/api/products/low-stock');
+  const [action, setAction] = useState<'invoice' | 'scan'>();
+  const pending = invoices.data?.filter(invoice => invoice.status === 'PENDING');
+  const amount = pending?.reduce((total, invoice) => total + Math.round(invoice.grandTotal * 100), 0);
+
+  return <>
+    <Heading title="Dashboard" description="Track pending invoices and products that need restocking."
+      actions={<>
+        <button className="secondary" onClick={() => setAction('scan')}><Sparkles size={17}/> Scan receipt</button>
+        <button className="primary" onClick={() => setAction('invoice')}><FilePlus2 size={17}/> Create invoice</button>
+      </>}/>
+    <Notice text={invoices.error || inventory.error}/>
+    <div className="dashboard-grid">
+      <section className="panel stock-panel">
+        <div className="panel-heading"><div><h2>Pending invoices</h2><p>{pending ? pending.length + ' awaiting payment' : 'Awaiting payment'}</p></div>
+          <span className="metric-icon amber"><FileClock size={19}/></span></div>
+        <p className="pending-amount"><strong>{amount === undefined ? '—' : money(amount / 100)}</strong></p>
+        <Link to="/invoices" className="panel-link">View invoices <ArrowRight size={15}/></Link>
+      </section>
+      <LowStockAlerts products={inventory.data} count={inventory.data?.length}/>
+    </div>
+    {action === 'invoice' && <InvoiceBuilder close={() => setAction(undefined)} saved={() => {
+      invoices.refresh();
+      inventory.refresh();
+    }}/>}
+    {action === 'scan' && <ScanReceipt close={() => setAction(undefined)}/>}
+  </>;
+}
+
+function LowStockAlerts({products, count}: {products?: Product[]; count?: number}) {
+  return <section className="panel stock-panel"><div className="panel-heading"><div><h2>Low stock alerts</h2>
+    <p>{count === undefined ? 'Inventory thresholds' : count + ' products at or below threshold'}</p></div>
+    <span className="metric-icon amber"><PackageOpen size={19}/></span></div>
+    <ul className="stock-list">{products?.slice(0, 5).map(product => <li key={product.id}>
+      <div><strong>{product.name}</strong><small>{product.sku}</small></div><span className="badge red">{product.stockQuantity} left</span>
+    </li>)}</ul>
+    {products?.length === 0 && <p className="muted">All products are above their stock threshold.</p>}
+    <Link to="/inventory" className="panel-link">View inventory <ArrowRight size={15}/></Link>
+  </section>;
+}
+
+function AdminDashboard() {
   const summary = useRecords<Summary>('/api/dashboard/summary');
   const inventory = useRecords<Product[]>('/api/products/low-stock');
   return <>
@@ -38,14 +88,7 @@ export function Dashboard() {
           </BarChart></ResponsiveContainer>}
         </div>
       </section>
-      <section className="panel stock-panel"><div className="panel-heading"><div><h2>Low stock alerts</h2><p>{summary.data ? summary.data.lowStockCount + ' products at or below threshold' : 'Inventory thresholds'}</p></div>
-        <span className="metric-icon amber"><PackageOpen size={19}/></span></div>
-        <ul className="stock-list">{inventory.data?.slice(0, 5).map(product => <li key={product.id}>
-          <div><strong>{product.name}</strong><small>{product.sku}</small></div><span className="badge red">{product.stockQuantity} left</span>
-        </li>)}</ul>
-        {inventory.data?.length === 0 && <p className="muted">All products are above their stock threshold.</p>}
-        <Link to="/inventory" className="panel-link">View inventory <ArrowRight size={15}/></Link>
-      </section>
+      <LowStockAlerts products={inventory.data} count={summary.data?.lowStockCount}/>
     </div>
     <section className="panel activity-panel"><div className="panel-heading"><div><h2>Recent activity</h2><p>Latest changes in your workspace</p></div></div>
       <ul className="activity">{summary.data?.recentActivity.map(event => <li key={event.id}>

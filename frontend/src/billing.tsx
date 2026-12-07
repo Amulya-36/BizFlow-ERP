@@ -5,7 +5,7 @@ import {Editor, Heading, Modal, Notice, Table, useRecords, type Field} from './u
 
 type Line = {key: number; productId: number; quantity: number};
 
-function InvoiceBuilder({close, saved}: {close: () => void; saved: () => void}) {
+export function InvoiceBuilder({close, saved}: {close: () => void; saved: () => void}) {
   const customers = useRecords<Customer[]>('/api/customers');
   const products = useRecords<Product[]>('/api/products');
   const [customerId, setCustomerId] = useState(0);
@@ -97,7 +97,7 @@ export function Invoices() {
   </>;
 }
 
-function ScanReceipt({close, saved}: {close: () => void; saved: () => void}) {
+export function ScanReceipt({close, saved}: {close: () => void; saved?: () => void}) {
   const [file, setFile] = useState<File>();
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -113,7 +113,7 @@ function ScanReceipt({close, saved}: {close: () => void; saved: () => void}) {
     if (!file) return;
     setBusy(true); setError('');
     const form = new FormData(); form.append('file',file);
-    try {await api.post('/api/expenses/scan',form); saved(); close();}
+    try {await api.post('/api/expenses/scan',form); saved?.(); close();}
     catch (error) {setError(message(error));}
     finally {setBusy(false);}
   }

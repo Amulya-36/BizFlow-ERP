@@ -1,11 +1,20 @@
 package com.tenantflow;
 
+import com.tenantflow.config.DemoData;
+import com.tenantflow.entity.Customer;
+import com.tenantflow.repository.CustomerRepository;
+import com.tenantflow.repository.InvoiceRepository;
+import com.tenantflow.repository.UserRepository;
+import jakarta.persistence.EntityManager;
 import java.net.URI;
 import java.net.http.*;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -19,6 +28,51 @@ class ApiSmokeTest {
     private int port;
     private final ObjectMapper json = new ObjectMapper();
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+
+    @Autowired private DemoData demoData;
+    @Autowired private CustomerRepository customerRecords;
+    @Autowired private InvoiceRepository invoiceRecords;
+    @Autowired private UserRepository users;
+    @Autowired private EntityManager entityManager;
+
+    @Test
+    @Transactional
+    void refreshesLegacyDemoCustomersInPlaceAndOnlyOnce() {
+        long tenantId = users.findByEmail("admin@demo.com").orElseThrow().getTenant().getId();
+        var seeded = customerRecords.findAllByTenantIdOrderByName(tenantId);
+        assertEquals(java.util.List.of("Anil Kumar", "Karthik Sharma", "Sneha Reddy"),
+            seeded.stream().map(Customer::getName).toList());
+        Customer anil = seeded.get(0);
+        Customer sneha = seeded.get(2);
+        long anilId = anil.getId();
+        long snehaId = sneha.getId();
+        anil.setName("Orion Retail");
+        anil.setEmail("billing@orion.example");
+        anil.setGstNumber("29ABCDE1234F1Z2");
+        sneha.setName("Kavya Enterprises");
+        sneha.setEmail("accounts@kavya.example");
+        sneha.setGstNumber("29ABCDE1234F1Z3");
+        customerRecords.delete(seeded.get(1));
+        entityManager.flush();
+        entityManager.clear();
+
+        demoData.run(new DefaultApplicationArguments());
+        demoData.run(new DefaultApplicationArguments());
+        entityManager.flush();
+        entityManager.clear();
+
+        var refreshed = customerRecords.findAllByTenantIdOrderByName(tenantId);
+        assertEquals(java.util.List.of("Anil Kumar", "Karthik Sharma", "Sneha Reddy"),
+            refreshed.stream().map(Customer::getName).toList());
+        assertEquals(anilId, refreshed.get(0).getId());
+        assertEquals(snehaId, refreshed.get(2).getId());
+        refreshed.forEach(customer -> {
+            assertNull(customer.getGstNumber());
+            assertTrue(customer.getBillingAddress().contains("Telangana"));
+        });
+        assertTrue(invoiceRecords.findAllByTenantIdOrderByIdDesc(tenantId).stream()
+            .anyMatch(invoice -> invoice.getCustomer().getId() == anilId));
+    }
 
     @Test
     void demoBillingAndTenantBoundariesWorkOverHttp() throws Exception {

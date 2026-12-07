@@ -60,6 +60,7 @@ h2{font-size:1.03rem;letter-spacing:-.025em}
 .chart-panel,.stock-panel,.activity-panel{padding:19px}
 .panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .chart{height:245px;margin-top:8px}
+.pending-amount{font-size:clamp(1.4rem,3vw,2rem);letter-spacing:-.045em;margin-top:12px}
 .legend{display:flex;gap:12px;color:#53627c;font-size:11px;margin-top:4px}
 .legend span{white-space:nowrap}.legend i{display:inline-block;width:8px;height:8px;border-radius:3px;background:#405ee8;margin-right:3px}
 .legend span+span i{background:#a8b9ff}
