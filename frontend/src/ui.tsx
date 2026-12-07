@@ -37,9 +37,12 @@ export function Modal({title, close, children, busy}: {title: string; close: () 
   </dialog>;
 }
 export type Field = {name: string; label: string; type?: string; required?: boolean; options?: string[]; min?: number; max?: number; step?: string; initial?: string | number; maxLength?: number};
+export function FieldLabel({label, required = true}: {label: string; required?: boolean}) {
+  return <span>{label}{required ? <span className="required-mark" aria-hidden="true"> *</span> : ' (Optional)'}</span>;
+}
 export function Fields({fields}: {fields: Field[]}) {
-  return <div className="fields">{fields.map(field => <label key={field.name}>{field.label}
-    {field.options ? <select name={field.name} defaultValue={field.initial}>{field.options.map(option => <option key={option}>{option}</option>)}</select>
+  return <div className="fields">{fields.map(field => <label key={field.name}><FieldLabel label={field.label} required={field.required}/>
+    {field.options ? <select name={field.name} defaultValue={field.initial} required={field.required ?? true}>{field.options.map(option => <option key={option}>{option}</option>)}</select>
       : <input name={field.name} type={field.type || 'text'} required={field.required ?? true} min={field.min} max={field.max}
         step={field.step} defaultValue={field.initial} maxLength={field.maxLength} minLength={field.type === 'password' ? 8 : undefined} />}
   </label>)}</div>;

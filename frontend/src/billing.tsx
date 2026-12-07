@@ -1,18 +1,34 @@
-import {useState, type FormEvent} from 'react';
+import {useId, useState, type FormEvent} from 'react';
 import {Download, FilePlus2, Plus, Sparkles, Trash2, UploadCloud} from 'lucide-react';
 import {api, dateLabel, message, money, today, type Customer, type Expense, type Invoice, type Product} from './api';
-import {Editor, Heading, Modal, Notice, Table, useRecords, type Field} from './ui';
+import {Editor, FieldLabel, Fields, Heading, Modal, Notice, Table, formValues, useRecords, type Field} from './ui';
 
 type Line = {key: number; productId: number; quantity: number};
 
+const quickCustomerFields: Field[] = [
+  {name:'name', label:'Name', maxLength:150},
+  {name:'phone', label:'Phone', type:'tel', maxLength:30},
+  {name:'billingAddress', label:'Billing address', required:false, maxLength:255},
+  {name:'gstNumber', label:'GSTIN', required:false, maxLength:15},
+];
+
 export function InvoiceBuilder({close, saved}: {close: () => void; saved: () => void}) {
+  const invoiceFormId = useId();
+  const customerFormId = useId();
   const customers = useRecords<Customer[]>('/api/customers');
   const products = useRecords<Product[]>('/api/products');
   const [customerId, setCustomerId] = useState(0);
+  const [addedCustomers, setAddedCustomers] = useState<Customer[]>([]);
+  const [addingCustomer, setAddingCustomer] = useState(false);
+  const [savingCustomer, setSavingCustomer] = useState(false);
+  const [customerError, setCustomerError] = useState('');
   const [lines, setLines] = useState<Line[]>([{key:0, productId:0, quantity:1}]);
   const [nextKey, setNextKey] = useState(1);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const loadedCustomers = customers.data ?? [];
+  const customerOptions = [...loadedCustomers, ...addedCustomers.filter(customer =>
+    !loadedCustomers.some(loaded => loaded.id === customer.id))];
   const quantities = new Map<number, number>();
   for (const line of lines) if (line.productId) quantities.set(line.productId, (quantities.get(line.productId) ?? 0) + line.quantity);
   const selected = (products.data ?? []).filter(product => quantities.has(product.id));
@@ -27,20 +43,56 @@ export function InvoiceBuilder({close, saved}: {close: () => void; saved: () => 
   function change(key: number, update: Partial<Line>) {
     setLines(items => items.map(line => line.key === key ? {...line,...update} : line));
   }
+  async function addCustomer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (savingCustomer || busy) return;
+    const input = formValues(event, quickCustomerFields);
+    setCustomerError('');
+    if (!input.name || !input.phone) {
+      setCustomerError('Enter a name and phone number.');
+      return;
+    }
+    setSavingCustomer(true);
+    try {
+      const {data: customer} = await api.post<Customer>('/api/customers', input);
+      setAddedCustomers(list => [...list, customer]);
+      setCustomerId(customer.id);
+      setAddingCustomer(false);
+    } catch (error) {
+      setCustomerError(message(error));
+    } finally {
+      setSavingCustomer(false);
+    }
+  }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (excess) return;
+    if (excess || !customerId || addingCustomer || savingCustomer || busy) return;
     setBusy(true);
     setError('');
     try {await api.post('/api/invoices', {customerId, items:lines.map(({productId, quantity}) => ({productId, quantity}))});saved();close();}
     catch (error) {setError(message(error));}
     finally {setBusy(false);}
   }
-  return <Modal title="Create invoice" close={close} busy={busy}><form onSubmit={submit}>
+  return <Modal title="Create invoice" close={close} busy={busy || savingCustomer}>
     <Notice text={error || customers.error || products.error}/>
-    <label>Customer<select required value={customerId || ''} onChange={e => setCustomerId(Number(e.target.value))}>
-      <option value="">Select a customer</option>{customers.data?.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-    </select></label>
+    <div className="invoice-customer">
+      <label><FieldLabel label="Customer"/><select form={invoiceFormId} required value={customerId || ''}
+        disabled={busy || savingCustomer} onChange={e => setCustomerId(Number(e.target.value))}>
+        <option value="">Select a customer</option>{customerOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select></label>
+      <button type="button" className="secondary" aria-expanded={addingCustomer}
+        aria-controls={addingCustomer ? customerFormId : undefined} disabled={busy || savingCustomer} onClick={() => {
+          setAddingCustomer(open => !open);
+          setCustomerError('');
+        }}>{addingCustomer ? 'Cancel quick add' : <><Plus size={16}/> Quick add customer</>}</button>
+    </div>
+    {addingCustomer && <form id={customerFormId} className="quick-customer" onSubmit={addCustomer}>
+      <Notice text={customerError}/>
+      <fieldset disabled={savingCustomer}><Fields fields={quickCustomerFields}/>
+        <button className="primary" disabled={savingCustomer}>{savingCustomer ? 'Saving customer…' : 'Save customer'}</button>
+      </fieldset>
+    </form>}
+    <form id={invoiceFormId} onSubmit={submit}>
     <div className="invoice-lines">{lines.map((line, index) => <div className="invoice-line" key={line.key}>
       <label>Product {index + 1}<select required value={line.productId || ''} onChange={e => change(line.key, {productId:Number(e.target.value)})}>
         <option value="">Select a product</option>{products.data?.map(p => <option key={p.id} value={p.id}>{p.name} · {p.stockQuantity} in stock</option>)}
@@ -56,8 +108,8 @@ export function InvoiceBuilder({close, saved}: {close: () => void; saved: () => 
     <dl className="totals"><div><dt>Subtotal</dt><dd>{money(subtotal / 100)}</dd></div>
       <div><dt>CGST</dt><dd>{money(halfGst / 100)}</dd></div><div><dt>SGST</dt><dd>{money(halfGst / 100)}</dd></div>
       <div><dt>Grand total</dt><dd>{money((subtotal + 2 * halfGst) / 100)}</dd></div></dl>
-    <div className="dialog-actions"><button type="button" className="secondary" disabled={busy} onClick={close}>Cancel</button>
-      <button className="primary" disabled={busy || !!excess || !customers.data?.length || !products.data?.length}>{busy ? 'Creating…' : 'Create invoice'}</button></div>
+    <div className="dialog-actions"><button type="button" className="secondary" disabled={busy || savingCustomer} onClick={close}>Cancel</button>
+      <button className="primary" disabled={busy || addingCustomer || !customerId || !!excess || !products.data?.length}>{busy ? 'Creating…' : 'Create invoice'}</button></div>
   </form></Modal>;
 }
 export function Invoices() {

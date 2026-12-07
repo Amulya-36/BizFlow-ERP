@@ -25,7 +25,9 @@ final class InvoicePdf {
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         Document document = new Document(PageSize.A4, 42, 42, 42, 42);
         PdfWriter.getInstance(document, buffer);
+        document.addTitle("BizFlow ERP | " + invoice.getInvoiceNumber());
         document.open();
+        document.add(new Paragraph("BizFlow ERP", FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10, INK)));
         document.add(new Paragraph("TAX INVOICE", FontFactory.getFont(FontFactory.HELVETICA_BOLD, 25, INK)));
         document.add(new Paragraph(invoice.getInvoiceNumber() + "   |   " + invoice.getIssuedDate()));
 
@@ -35,8 +37,11 @@ final class InvoicePdf {
         parties.setSpacingAfter(18);
         cell(parties, "SUPPLIER\n" + invoice.getTenant().getCompanyName() + "\n" + value(invoice.getTenant().getAddress())
             + "\nGSTIN: " + value(invoice.getTenant().getGstNumber()) + "\n" + value(invoice.getTenant().getPhone()), true);
-        cell(parties, "BILL TO\n" + invoice.getCustomer().getName() + "\n" + value(invoice.getCustomer().getBillingAddress())
-            + "\nGSTIN: " + value(invoice.getCustomer().getGstNumber()) + "\n" + value(invoice.getCustomer().getPhone()), true);
+        var customer = invoice.getCustomer();
+        String gstNumber = customer.getGstNumber();
+        String customerGstin = gstNumber == null || gstNumber.isBlank() ? "" : "\nGSTIN: " + gstNumber;
+        cell(parties, "BILL TO\n" + customer.getName() + "\n" + value(customer.getBillingAddress())
+            + customerGstin + "\n" + value(customer.getPhone()), true);
         document.add(parties);
 
         PdfPTable items = new PdfPTable(new float[]{3, 1, 2, 1, 2, 2});

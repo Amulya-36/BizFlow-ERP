@@ -1,12 +1,12 @@
-# TenantFlow ERP
+# BizFlow ERP
 
-TenantFlow ERP is a multi-tenant workspace for Indian SMEs. It combines inventory, customer records, intra-state GST billing, payment tracking, supplier expenses, and an activity dashboard. Administrators manage workspace access. Staff can run day-to-day billing, inventory, and expense workflows.
+BizFlow ERP is a multi-tenant workspace for Indian SMEs. It combines inventory, customer records, intra-state GST billing, payment tracking, supplier expenses, and an activity dashboard. Administrators manage workspace access. Staff can run day-to-day billing, inventory, and expense workflows.
 
 ## Run with Docker Compose
 
 1. Copy `.env.example` to `.env` if you want to customize settings.
 2. Run `docker compose up --build`.
-3. Open [TenantFlow ERP](http://localhost:5173). The API and [Swagger UI](http://localhost:8080/swagger-ui.html) are available on port 8080 from the host.
+3. Open [BizFlow ERP](http://localhost:5173). The API and [Swagger UI](http://localhost:8080/swagger-ui.html) are available on port 8080 from the host.
 
 On an empty database, demo mode seeds Ramesh Electronics.
 

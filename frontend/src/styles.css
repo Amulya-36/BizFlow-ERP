@@ -80,6 +80,7 @@ td.empty{text-align:center;padding:34px;color:#65738a}
 .search{display:flex;align-items:center;gap:8px;background:white;padding-left:11px;border:1px solid #dce3ef;border-radius:9px;color:#65738a;width:min(100%,300px)}
 .search input{border:0;background:transparent}
 label{display:grid;gap:6px;font-size:13px;color:#394962;font-weight:600}
+.required-mark{color:#a9223a}
 input,select{width:100%;min-height:40px;padding:8px 10px;border-radius:8px;border:1px solid #dce3ef;color:#172339;background:white;font-weight:450}
 .notice{padding:10px 12px;border:1px solid #f4c3ce;border-radius:8px;background:#fff1f4;color:#92243b;font-size:13px;margin:10px 0 14px}
 dialog{position:fixed;inset:0;margin:auto;width:min(94vw,585px);max-height:90dvh;overflow:auto;padding:20px;border:1px solid #dde5f2;border-radius:15px;background:white;color:#172339;box-shadow:0 18px 65px #101b3540}
@@ -90,6 +91,10 @@ dialog::backdrop{background:#0d162c80}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
 .fields.single{grid-template-columns:1fr}
 .invoice-lines{display:grid;gap:10px;margin:12px 0}
+.invoice-customer{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
+.invoice-customer label{flex:1 1 180px;min-width:0}
+.quick-customer{margin:10px 0;border:1px solid #dce3ef;border-radius:8px;padding:12px;background:#f8faff}
+.quick-customer .primary{margin-top:10px}
 .invoice-line{display:grid;align-items:end;grid-template-columns:minmax(0,1fr) 76px 37px;gap:8px}
 .totals{margin:16px 0 0 auto;max-width:260px;background:#f5f7fc;border-radius:8px;padding:10px;font-size:13px}
 .totals div{display:flex;justify-content:space-between;gap:9px;padding:4px}

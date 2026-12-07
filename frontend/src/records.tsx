@@ -13,7 +13,7 @@ const productFields: Field[] = [
 ];
 const customerFields: Field[] = [
   {name:'name',label:'Customer name',maxLength:150}, {name:'email',label:'Email',type:'email',required:false,maxLength:254},
-  {name:'phone',label:'Phone',type:'tel',required:false,maxLength:30}, {name:'gstNumber',label:'GSTIN',required:false,maxLength:15},
+  {name:'phone',label:'Phone',type:'tel',maxLength:30}, {name:'gstNumber',label:'GSTIN',required:false,maxLength:15},
   {name:'billingAddress',label:'Billing address',required:false,maxLength:255},
 ];
 

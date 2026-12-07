@@ -17,7 +17,7 @@ const navigation = [
 ] as const;
 
 function Brand() {
-  return <div className="brand"><span className="brand-icon"><Boxes size={22}/></span><div>TenantFlow<span>ERP</span></div></div>;
+  return <div className="brand"><span className="brand-icon"><Boxes size={22}/></span><div>BizFlow{' '}<span>ERP</span></div></div>;
 }
 function Shell() {
   const profile = useContext(Auth);
@@ -47,7 +47,7 @@ function Shell() {
 
 const registration: Field[] = [
   {name:'companyName',label:'Company name',maxLength:150}, {name:'gstNumber',label:'GSTIN',required:false,maxLength:15},
-  {name:'address',label:'Business address',required:false,maxLength:255}, {name:'phone',label:'Business phone',type:'tel',required:false,maxLength:30},
+  {name:'address',label:'Business address',required:false,maxLength:255}, {name:'phone',label:'Business phone',type:'tel',maxLength:30},
   {name:'adminName',label:'Administrator name',maxLength:150}, {name:'email',label:'Email',type:'email',maxLength:254},
   {name:'password',label:'Password',type:'password',maxLength:72},
 ];
@@ -77,7 +77,7 @@ function AuthPage({register = false}: {register?: boolean}) {
     <Brand/><div><h1>Run your business<br/>in one place.</h1><p>Manage inventory, GST invoices, and expenses from a single workspace.</p></div>
     <div className="auth-decoration" aria-hidden="true"><Boxes size={190} strokeWidth={0.45}/></div>
   </section><section className="auth-content"><div className="auth-card">
-    <h2>{register ? 'Create your workspace' : 'Sign in to TenantFlow'}</h2>
+    <h2>{register ? 'Create your BizFlow ERP workspace' : 'Sign in to BizFlow ERP'}</h2>
     <p>{register ? 'Set up your business and administrator account.' : 'Enter your details to open your workspace.'}</p>
     <form onSubmit={submit}><Notice text={error}/>
       {register ? <Fields fields={registration}/> : <div className="fields single">
@@ -87,7 +87,7 @@ function AuthPage({register = false}: {register?: boolean}) {
       <button className="primary auth-submit" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create workspace' : 'Sign in'}<ArrowRight size={17}/></button>
     </form>
     {!register && <div className="demo"><button className="secondary" onClick={() => demo('Admin')}>Fill Admin Demo</button><button className="secondary" onClick={() => demo('Staff')}>Fill Staff Demo</button></div>}
-    <p>{register ? 'Already have an account?' : 'New to TenantFlow?'} <Link to={register ? '/login' : '/register'}>{register ? 'Sign in' : 'Register your business'}</Link></p>
+    <p>{register ? 'Already have an account?' : 'New to BizFlow ERP?'} <Link to={register ? '/login' : '/register'}>{register ? 'Sign in' : 'Register your business'}</Link></p>
   </div></section></main>;
 }
 
