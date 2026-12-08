@@ -2,6 +2,11 @@
 
 BizFlow ERP is a multi-tenant workspace for Indian SMEs. It combines inventory, customer records, intra-state GST billing, payment tracking, supplier expenses, and an activity dashboard. Administrators manage workspace access. Staff can run day-to-day billing, inventory, and expense workflows.
 
+## Live deployment
+
+- [Frontend on Vercel](https://biz-flow-erp-psi.vercel.app)
+- [Backend API on Render](https://bizflow-erp-lukt.onrender.com)
+
 ## Run with Docker Compose
 
 1. Copy `.env.example` to `.env` if you want to customize settings.
