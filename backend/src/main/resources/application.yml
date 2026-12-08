@@ -4,6 +4,7 @@ spring:
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:}
   jpa:
+    database-platform: ${DB_DIALECT:org.hibernate.dialect.MySQLDialect}
     open-in-view: false
     hibernate:
       ddl-auto: ${DDL_MODE:validate}

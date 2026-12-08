@@ -1,10 +1,8 @@
 package com.tenantflow.repository;
 
 import com.tenantflow.entity.Product;
-import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.repository.Repository;
@@ -15,6 +13,6 @@ public interface ProductRepository extends Repository<Product, Long> {
     List<Product> findAllByTenantIdOrderByName(long tenantId);
     @Query("select p from Product p where p.tenant.id = :tenantId and p.stockQuantity <= p.lowStockThreshold order by p.stockQuantity, p.name")
     List<Product> lowStock(@Param("tenantId") long tenantId);
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Product> findByIdAndTenantId(long id, long tenantId);
+    @Query(value = "select * from products where id = :id and tenant_id = :tenantId for update", nativeQuery = true)
+    Optional<Product> findByIdAndTenantId(@Param("id") long id, @Param("tenantId") long tenantId);
 }

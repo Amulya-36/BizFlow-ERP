@@ -35,6 +35,7 @@ npm run dev
 | Setting | Purpose |
 | --- | --- |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | JDBC connection and database credentials |
+| `DB_DIALECT` | Hibernate dialect. Defaults to `org.hibernate.dialect.MySQLDialect`. For the TiDB-specific dialect in Hibernate 7, use `org.hibernate.community.dialect.TiDBDialect`. |
 | `JWT_SECRET` | Signing secret of at least 32 UTF-8 bytes. Blank in demo mode generates a temporary key and sessions expire on application restart. |
 | `FRONTEND_URL` | Allowed web origin, in addition to the local Vite origin |
 | `VITE_API_URL` | Frontend build-time API origin. Defaults to `http://localhost:8080`. Compose uses its same-origin proxy. |
